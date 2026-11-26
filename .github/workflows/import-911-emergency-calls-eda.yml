@@ -1,0 +1,50 @@
+name: Import 911 Emergency Calls EDA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: import-911-emergency-calls-eda
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out importer workflow
+        uses: actions/checkout@v4
+
+      - name: Download upstream source
+        run: |
+          mkdir upstream
+          curl -L --fail --retry 3 https://codeload.github.com/Al-mizan/911_calls_EDA/tar.gz/refs/heads/main | tar -xz --strip-components=1 -C upstream
+
+      - name: Add mirror attribution
+        run: |
+          mkdir -p upstream/.github/workflows
+          cp .github/workflows/import-911-emergency-calls-eda.yml upstream/.github/workflows/import-911-emergency-calls-eda.yml
+          cat >> upstream/README.md <<'EOF'
+
+          ---
+
+          ## Amin4601 portfolio mirror
+
+          This repository contains an imported source snapshot of [Al-mizan/911_calls_EDA](https://github.com/Al-mizan/911_calls_EDA), originally created by Al-mizan.
+          The original Apache License 2.0 and attribution notices are preserved. This mirror is maintained by Amin4601 and does not claim original authorship of the upstream project.
+          EOF
+
+      - name: Create clean Git history and push
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd upstream
+          git init -b main
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Import 911 Emergency Calls EDA with upstream attribution"
+          git remote add destination "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git -c http.version=HTTP/1.1 push destination HEAD:main --force
